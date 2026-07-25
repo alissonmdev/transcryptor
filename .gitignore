@@ -1,0 +1,16 @@
+# Python virtual environments & packages
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local configuration files (contains secrets!)
+.env
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Test images or local runs
+test_invoice.jpg
+test_invoice_*.jpg

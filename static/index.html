@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Textract Document transcriber</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="container">
+        <!-- Sidebar / Control Panel -->
+        <header class="app-header">
+            <div class="logo">
+                <i data-lucide="scan-text" class="icon-logo"></i>
+                <h1>AWS Textract <span>Transcriber</span></h1>
+            </div>
+            <div class="header-controls">
+                <div class="status-indicator" id="status-indicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Detectando backend...</span>
+                </div>
+                
+                <div class="control-group">
+                    <label for="mode-select">Modo:</label>
+                    <select id="mode-select" class="form-select">
+                        <option value="aws">AWS Real (Textract API)</option>
+                        <option value="mock" selected>Simulador (Sem Credenciais)</option>
+                    </select>
+                </div>
+
+                <div class="control-group" id="region-group">
+                    <label for="region-select">Região:</label>
+                    <select id="region-select" class="form-select">
+                        <option value="us-east-1">us-east-1 (N. Virginia)</option>
+                        <option value="us-east-2">us-east-2 (Ohio)</option>
+                        <option value="us-west-2">us-west-2 (Oregon)</option>
+                        <option value="eu-west-1">eu-west-1 (Irlanda)</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="main-grid">
+            <!-- Left Panel: Image Drop and Viewer -->
+            <section class="panel panel-left">
+                <div class="panel-header">
+                    <h2><i data-lucide="image"></i> Imagem do Documento</h2>
+                    <button class="btn btn-secondary btn-sm" id="btn-clear" style="display: none;">
+                        <i data-lucide="refresh-cw"></i> Limpar
+                    </button>
+                </div>
+                <div class="panel-body">
+                    <!-- Drop Zone -->
+                    <div class="drop-zone" id="drop-zone">
+                        <div class="drop-zone-content">
+                            <i data-lucide="cloud-upload" class="upload-icon"></i>
+                            <h3>Arraste e solte sua imagem aqui</h3>
+                            <p>Suporta PNG, JPEG, WEBP. Tamanho máximo 5MB.</p>
+                            <span class="btn btn-primary">Selecionar Arquivo</span>
+                            <input type="file" id="file-input" accept="image/*" style="display: none;">
+                        </div>
+                    </div>
+
+                    <!-- Image Display Area -->
+                    <div class="image-viewer-container" id="viewer-container" style="display: none;">
+                        <div class="image-wrapper" id="image-wrapper">
+                            <img id="source-image" src="" alt="Imagem carregada">
+                            <div class="overlay-container" id="overlay-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Transcribed Text & Blocks -->
+            <section class="panel panel-right">
+                <div class="panel-header">
+                    <h2><i data-lucide="file-text"></i> Texto Transcrito</h2>
+                    <div class="action-buttons" style="display: none;" id="export-actions">
+                        <button class="btn btn-secondary btn-sm" id="btn-copy" title="Copiar tudo">
+                            <i data-lucide="copy"></i> Copiar
+                        </button>
+                        <button class="btn btn-secondary btn-sm" id="btn-download" title="Baixar TXT">
+                            <i data-lucide="download"></i> Baixar
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <!-- Initial State / Placeholder -->
+                    <div class="placeholder-state" id="text-placeholder">
+                        <i data-lucide="cpu" class="placeholder-icon"></i>
+                        <h3>Aguardando documento</h3>
+                        <p>Faça o upload de uma imagem no painel ao lado para iniciar a transcrição OCR com o AWS Textract.</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div class="loading-state" id="loading-state" style="display: none;">
+                        <div class="spinner-container">
+                            <div class="spinner"></div>
+                        </div>
+                        <h3>Processando com o AWS Textract...</h3>
+                        <p>Fazendo a leitura e mapeando a geometria do texto.</p>
+                    </div>
+
+                    <!-- Result Content -->
+                    <div class="result-container" id="result-container" style="display: none;">
+                        <div class="metadata-bar">
+                            <span class="badge" id="badge-mode">AWS Mode</span>
+                            <span class="badge" id="badge-lines">0 Linhas</span>
+                            <span class="badge badge-success" id="badge-confidence">Confiança: 100%</span>
+                        </div>
+                        
+                        <!-- Tabs -->
+                        <div class="tab-header">
+                            <button class="tab-btn active" data-tab="tab-raw">Texto Puro</button>
+                            <button class="tab-btn" data-tab="tab-interactive">Linhas Interativas</button>
+                        </div>
+
+                        <!-- Tab Content 1: Raw Text -->
+                        <div class="tab-content active" id="tab-raw">
+                            <textarea id="raw-text-output" readonly></textarea>
+                        </div>
+
+                        <!-- Tab Content 2: Interactive Lines -->
+                        <div class="tab-content" id="tab-interactive">
+                            <p class="tab-tip"><i data-lucide="info" class="tip-icon"></i> Passe o mouse sobre as linhas para destacar na imagem original.</p>
+                            <ul class="interactive-list" id="interactive-list">
+                                <!-- List items will be injected here -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Error Modal / Toast -->
+    <div id="toast" class="toast" style="display: none;">
+        <div class="toast-content">
+            <i data-lucide="alert-triangle" class="toast-icon"></i>
+            <div class="toast-message">
+                <h4 id="toast-title">Erro na Execução</h4>
+                <p id="toast-body">Ocorreu um problema ao conectar com o serviço.</p>
+            </div>
+            <button class="toast-close" id="toast-close">&times;</button>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
